@@ -8,7 +8,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Unzip project if uploaded as a zip
-        run: if [ -f CutReel.zip ]; then unzip -o CutReel.zip; fi
+        run: |
+          shopt -s nullglob
+          for z in *.zip; do unzip -o "$z"; done
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -18,9 +20,9 @@ jobs:
           gradle-version: 8.10.2
       - name: Build
         run: |
-          DIR=.
-          if [ -d CutReel ]; then DIR=CutReel; fi
-          gradle -p "$DIR" assembleDebug
+          FILE=$(find . -name settings.gradle | head -n 1)
+          if [ -z "$FILE" ]; then echo "Project not found: upload CutReel.zip"; exit 1; fi
+          gradle -p "$(dirname "$FILE")" assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: CutReel-apk
